@@ -1,33 +1,58 @@
-import { useState, useEffect } from "react";
+
+import { useEffect, useState } from "react";
+import Navbar from "./components/Navbar";
+import Hero from "./components/Hero";
 import api from "./services/api";
+import FeaturedCourses from "./components/FeaturedCourses";
+import CourseCategories from "./components/CourseCategories";
+import AboutUs from "./components/AboutUs";
+import Testimonials from "./components/Testimonials";
+import Contact from "./components/Contact";
+import Footer from "./components/Footer";
 
 function App() {
-  const [status, setStatus] = useState("Checking backend...");
-  const [error, setError] = useState("");
+  const [backendStatus, setBackendStatus] = useState("Checking...");
 
   useEffect(() => {
     const checkBackend = async () => {
       try {
         const response = await api.get("/");
-
-        setStatus(response.data.message);
+        setBackendStatus(response.data.message);
       } catch (error) {
-        setError(error.message);
+        setBackendStatus("Backend Connection Failed");
+        console.error(error);
       }
     };
+
     checkBackend();
   }, []);
 
   return (
-    <div style={{ padding: "40px", fontFamily: "Arial" }}>
-      <h1>IT Solution</h1>
-      <h2>online learning Platform</h2>
-      <p>Frontend : React.js</p>
-      {error ? (
-        <p style={{ color: "red" }}>backend connection failed : {error}</p>
-      ) : (
-        <p style={{ color: "green" }}>backend status : {status}</p>
-      )}
+    <div className="min-h-screen bg-white">
+
+      <Navbar />
+
+      <Hero />
+      <CourseCategories />
+      <FeaturedCourses />
+      <AboutUs />
+      <Testimonials />
+      <Contact />
+
+      
+
+      {/* Backend Status */}
+      <div className="border-t border-green-200 bg-green-50 p-5 text-center">
+        <p className="font-semibold text-green-800">
+          Backend Status
+        </p>
+
+        <p className="mt-2 text-green-700">
+          {backendStatus}
+        </p>
+      </div>
+      <Footer />
+
     </div>
   );
 }
