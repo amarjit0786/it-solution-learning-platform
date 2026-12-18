@@ -1,7 +1,10 @@
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
-require("dotenv").config();
+const authRoutes = require("./routes/authRoutes")
+
 
 const app = express();
 
@@ -17,15 +20,25 @@ app.get("/", (req, res) => {
   });
 });
 
+// auth Routes
+
+app.use("/api/auth",authRoutes);
+
 //server
 
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
-  await connectDB();
-
-  app.listen(PORT, () => {
-    console.log(`server running on port ${PORT}`);
-  });
+  try {
+    
+    await connectDB();
+  
+    app.listen(PORT, () => {
+      console.log(`server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("server startup failed:",error.message);
+    process.exit(1);
+  }
 };
 startServer();
