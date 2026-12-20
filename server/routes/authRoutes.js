@@ -1,7 +1,12 @@
 const express = require("express");
 const { body } = require("express-validator");
 
-const { register, login } = require("../controllers/authController");
+const {
+  register,
+  login,
+  getProfile,
+  updateProfile,
+} = require("../controllers/authController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
@@ -44,33 +49,42 @@ const loginValidation = [
     .withMessage("password is required"),
 ];
 
+const profileValidation = [
+  body("name")
+    .optional()
+    .isString()
+    .withMessage("Name must be a string")
+    .bail()
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage("name must be between 2 and 50 characters"),
+
+  body("email")
+    .optional()
+    .isString()
+    .withMessage("Email must be a string")
+    .bail()
+    .trim()
+    .isEmail()
+    .withMessage("Please enter a valid email")
+    .normalizeEmail(),
+];
+
 router.post("/register", registerValidation, register);
 router.post("/login", loginValidation, login);
 
 // Get Current Logged-in User
-router.get("/me", protect, (req, res) => {
-  res.status(200).json({
-    success: true,
-    user: {
-      id: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      role: req.user.role,
-    },
-  });
-});
+router.get("/me", protect, getProfile);
+
+// update profile
+router.put("/profile",protect, profileValidation,updateProfile)
 
 // Admin Protected Route
-router.get(
-  "/admin-only",
-  protect,
-  authorize("admin"),
-  (req, res) => {
-    res.status(200).json({
-      success: true,
-      message: "Welcome Admin!",
-    });
-  }
-);
+router.get("/admin-only", protect, authorize("admin"), (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Welcome Admin!",
+  });
+});
 
 module.exports = router;
