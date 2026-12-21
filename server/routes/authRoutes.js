@@ -6,6 +6,8 @@ const {
   login,
   getProfile,
   updateProfile,
+  changePassword,
+  logout,
 } = require("../controllers/authController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 
@@ -70,6 +72,24 @@ const profileValidation = [
     .normalizeEmail(),
 ];
 
+// change password validation
+
+const changePasswordValidation = [
+  body("currentPassword")
+    .isString()
+    .withMessage("Current password must be a string")
+    .bail()
+    .notEmpty()
+    .withMessage("current password is required"),
+
+  body("newPassword")
+    .isString()
+    .withMessage("new password must be a string")
+    .bail()
+    .isLength({ min: 8 })
+    .withMessage("new password must be at least 8 characters"),
+];
+
 router.post("/register", registerValidation, register);
 router.post("/login", loginValidation, login);
 
@@ -77,7 +97,15 @@ router.post("/login", loginValidation, login);
 router.get("/me", protect, getProfile);
 
 // update profile
-router.put("/profile",protect, profileValidation,updateProfile)
+router.put("/profile", protect, profileValidation, updateProfile);
+
+// change password
+router.patch(
+  "/change-password",
+  protect,
+  changePasswordValidation,
+  changePassword,
+);
 
 // Admin Protected Route
 router.get("/admin-only", protect, authorize("admin"), (req, res) => {
@@ -86,5 +114,7 @@ router.get("/admin-only", protect, authorize("admin"), (req, res) => {
     message: "Welcome Admin!",
   });
 });
+
+router.post("/logout",protect,logout)
 
 module.exports = router;

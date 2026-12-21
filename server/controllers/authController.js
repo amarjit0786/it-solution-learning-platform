@@ -242,20 +242,127 @@ const updateProfile = async (req, res) => {
       },
     });
   } catch (error) {
-    if(error.code ===11000 ){
+    if (error.code === 11000) {
       return res.status(409).json({
-        success:false,
-        message:"email already registered",
-      })
+        success: false,
+        message: "email already registered",
+      });
     }
 
     console.error("update profile error", error.message);
 
     return res.status(500).json({
-      success:false,
-      message:"internal server error",
-    })
+      success: false,
+      message: "internal server error",
+    });
   }
 };
 
-module.exports = { register, login, getProfile, updateProfile};
+// change password functionality
+
+const changePassword = async (req, res) => {
+  try {
+    // check validation error
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: "validation failed",
+        errors: errors.array(),
+      });
+    }
+
+    const { currentPassword, newPassword } = req.body;
+
+    //finde user and include hidden fields
+
+    const user = await User.findById(req.user._id).select(
+      "+password +tokenVersion",
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // verify current password
+    const isPasswordValid = await user.comparePassword(currentPassword);
+    if (!isPasswordValid) {
+      return res.status(400).json({
+        success: false,
+        message: "Current password is incorrect",
+      });
+    }
+
+    // prevent resuing current password
+
+    const isSamePassword = await user.comparePassword(newPassword);
+
+    if (isSamePassword) {
+      return res.status(400).json({
+        success: false,
+        message: "new password must be different",
+      });
+    }
+
+    // update password
+    user.password = newPassword;
+
+    // invalidate existing Login sessions
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+
+    // save updated user password
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Password updated successfully. Please login again.",
+    });
+  } catch (error) {
+    console.error("Change Password Error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
+// logout functionality
+
+const logout = async (req, res) => {
+  try {
+    // find logged-in user
+    const user = await User.findById(req.user._id).select("+tokenVersion");
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // invalidate all existing login sessions
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+
+    // save updated token version
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "logout successful",
+    });
+  } catch (error) {
+    console.error("Logout error", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "internal server error",
+    });
+  }
+};
+
+module.exports = { register, login, getProfile, updateProfile, changePassword, logout };
